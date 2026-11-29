@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Membership Acknowledgement &amp; Consent — Caregiver Nigeria Society</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{ --navy:#0B2E59; --green:#2E9E4F; --ink:#1a1a1a; --grey:#5b6670; --line:#e3e8ef; --bg:#f4f7fb; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,'Times New Roman',serif;line-height:1.6}
+  .wrap{max-width:760px;margin:0 auto;padding:24px 16px 60px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px 24px;box-shadow:0 1px 3px rgba(16,42,80,.06)}
+  .brand{text-align:center;margin-bottom:10px}
+  .brand img{height:54px}
+  .brand .k{font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:2px;color:var(--grey);font-weight:bold;margin-top:4px}
+  h1{font-family:Arial,Helvetica,sans-serif;color:var(--navy);font-size:22px;line-height:1.3;text-align:center;margin:6px 0 2px}
+  .sub{text-align:center;color:var(--grey);font-style:italic;font-size:14px;margin:0 0 6px}
+  .rule{height:1px;background:var(--line);margin:16px 0}
+  .pause{background:#fff8e8;border:1px solid #f0e2bd;border-radius:10px;padding:12px 14px;color:#6b5a1e;font-size:14px;text-align:center;margin:12px 0 18px}
+  h3{font-family:Arial,Helvetica,sans-serif;color:var(--navy);font-size:15px;margin:18px 0 6px}
+  p{margin:0 0 12px;font-size:15px}
+  ul{margin:0 0 12px;padding-left:20px}
+  li{margin:0 0 7px;font-size:14.5px}
+  .name-line{font-size:16px;margin:10px 0}
+  .name-line b{color:var(--navy)}
+  .muted{color:var(--grey);font-size:13px}
+  .consent{display:flex;gap:10px;align-items:flex-start;background:#f7faff;border:1px solid #dbe6f5;border-radius:10px;padding:12px 14px;margin:14px 0;font-size:14px}
+  .consent input{margin-top:3px;transform:scale(1.25)}
+  .btn{display:inline-block;border:none;border-radius:9px;padding:13px 22px;font-size:15px;font-weight:bold;cursor:pointer;font-family:Arial,Helvetica,sans-serif}
+  .btn-sign{background:var(--navy);color:#fff}
+  .btn-sign:disabled{background:#9aa6b6;cursor:not-allowed}
+  .btn-submit{background:var(--green);color:#fff;width:100%;margin-top:10px}
+  .btn-submit:disabled{background:#9aa6b6;cursor:not-allowed}
+  .btn-ghost{background:#eef2f7;color:var(--navy)}
+  .sigrow{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:14px 0}
+  .sigthumb{border:1px dashed var(--line);border-radius:8px;min-width:200px;min-height:70px;display:flex;align-items:center;justify-content:center;background:#fff}
+  .sigthumb img{max-height:68px}
+  .datebox{font-size:14px;color:var(--ink)}
+  .datebox b{color:var(--navy)}
+  .ov{position:fixed;inset:0;background:rgba(10,24,48,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .ov.open{display:flex}
+  .modal{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px}
+  .modal h4{font-family:Arial,Helvetica,sans-serif;color:var(--navy);margin:0 0 4px}
+  .padwrap{position:relative;border:1px solid var(--line);border-radius:10px;background:#fff;touch-action:none;overflow:hidden}
+  .padwrap:after{content:"";position:absolute;left:24px;right:24px;bottom:28px;border-bottom:1px solid #d7dee7;pointer-events:none}
+  canvas{display:block;width:100%;height:220px;touch-action:none}
+  .modbtns{display:flex;gap:10px;justify-content:space-between;margin-top:12px;flex-wrap:wrap}
+  .ok{background:#eafaf0;border:1px solid #b9e6ca;color:#1d6b3b;border-radius:10px;padding:14px;margin-top:14px;font-size:14px;display:none}
+  .ok.show{display:block}
+  .err{color:#b3261e;font-size:13px;margin-top:8px;min-height:16px}
+  a.link{color:var(--navy)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="brand"><img id="brandLogo" alt="iHSCPro"><div class="k">CAREGIVER NIGERIA SOCIETY · FHSCPI · DLF</div></div>
+    <h1>Congratulations — you passed.<br>Welcome to the Caregiver Nigeria Society</h1>
+    <p class="sub">the flagship project of its parent organization, the Foundation for Health and Social Care
+      Professionals Initiative (FHSCPI), powered by the Dr. Lawson Usiemwanta Foundation.</p>
+    <div class="pause">Please pause here. Before we create your profile on the Verification Portal, read this
+      carefully and sign it now. Your membership becomes active the moment you do.</div>
+
+    <h3>1. My understanding</h3>
+    <p>I have read and understood the <b>Code of Conduct and Orientation Guidelines</b> of the Society. I accept
+      them as the standard I will uphold for as long as I am a member.</p>
+
+    <h3>2. My obligations</h3>
+    <p>I understand that membership is a two‑way commitment. My obligations include: serving with compassion,
+      competence and integrity; safeguarding children and vulnerable adults; protecting confidentiality and data;
+      keeping my information accurate; representing the Society honestly; <b>volunteering and contributing my time
+      and skills to the mission where I am able</b>; <b>taking part, on equal terms with every member, in the local
+      and international programmes and opportunities open to me</b>; and <b>paying my annual membership dues and any
+      other applicable fees, on time.</b> I understand that good standing depends on meeting these obligations, and
+      that unpaid dues may limit my access to the benefits below.</p>
+
+    <h3>3. What membership gives me</h3>
+    <p>In return, and regardless of my membership class, membership opens a growing set of benefits as the
+      Society's ecosystem (the IHSCDMP) expands. These include:</p>
+    <ul>
+      <li>A <b>verifiable professional profile and credential</b> on the Verification Portal — a career passport that
+        employers, institutions and partners can confirm as genuine.</li>
+      <li><b>Continuing professional development (CPD), training and skills upgrading.</b></li>
+      <li><b>Work, placement and deployment opportunities</b> through the Society's matching and placement systems.</li>
+      <li>The ability to <b>earn and grow</b> — through referrals, service opportunities, commissions and care
+        packages — and to build my practice, business or career.</li>
+      <li><b>Equal access</b> to the Society's <b>local and international programmes, projects and opportunities</b> as
+        they open, whatever my class of membership.</li>
+      <li>A clear <b>recognition and progression pathway</b> (Student, Volunteer, Associate, Professional, Fellow,
+        Corporate, Ambassador), including Fellowship and Goodwill Ambassador honours earned over time.</li>
+      <li><b>Official letters and documents, on request, that support the credibility of my career and profession</b> —
+        including a <b>Certificate of Good Standing</b>, Membership Introduction and Acknowledgement Letters, a Member
+        Track Record, a Member Portfolio, Letters of Recommendation and Reference, CPD and training certificates, and —
+        for Fellows, Corporate and Institutional members — Fellowship Certificates, Corporate/Institutional Membership
+        Certificates and verification letters, among others.</li>
+      <li><b>Member discounts</b> on the Society's products and services, for members in good standing.</li>
+      <li><b>Contribution recognition that opens doors to growth, opportunities and governance for actively
+        participating members, from Day One and always</b> — credit for the referrals, projects, volunteering and
+        service I give.</li>
+      <li>A <b>network, community and platform built to help me grow, earn and add value</b> to myself, my business and
+        my community.</li>
+    </ul>
+    <p class="muted">I understand these benefits flow to members in good standing, and that some grow as the ecosystem
+      is built.</p>
+
+    <h3>4. My consent to use my information</h3>
+    <p>I consent to the Society, FHSCPI and the Dr. Lawson Usiemwanta Foundation collecting, storing and processing my
+      membership information, and <b>displaying the appropriate parts of it on the Verification Portal (IHSCDMP)</b> so
+      my status and credentials can be verified, in line with the Nigeria Data Protection Act (NDPA) 2023. I consent to
+      official communication by email, Telegram and WhatsApp, and I may contact the Society about my data at
+      hello@caregiverng.com.</p>
+
+    <div class="rule"></div>
+
+    <h3>5. My signature</h3>
+    <p class="name-line">Full name: <b id="fullName">—</b></p>
+    <p class="name-line muted">Membership number: <span>will appear on your signed certificate</span></p>
+
+    <label class="consent">
+      <input type="checkbox" id="agree">
+      <span>I agree to the <b>Terms and Expectations of Membership</b> set out above, and I consent to the collection,
+        use and Verification‑Portal display of my information as described.</span>
+    </label>
+
+    <div class="sigrow">
+      <button class="btn btn-sign" id="signBtn" disabled>Sign here</button>
+      <div class="sigthumb" id="sigThumb"><span class="muted">Your signature will appear here</span></div>
+    </div>
+    <p class="datebox">Date &amp; time: <b id="dateOut">—</b></p>
+
+    <button class="btn btn-submit" id="submitBtn" disabled>Submit &amp; create my membership</button>
+    <div class="err" id="err"></div>
+
+    <div class="ok" id="ok">
+      <b>Thank you — your Acknowledgement has been signed and saved.</b><br>
+      Your membership profile will now be prepared for the Verification Portal.
+      <div id="okLink" style="margin-top:8px"></div>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ov">
+  <div class="modal">
+    <h4>Draw your signature</h4>
+    <p class="muted" style="margin:0 0 10px">Use your finger, stylus or mouse. Keep it inside the box.</p>
+    <div class="padwrap"><canvas id="pad"></canvas></div>
+    <div class="modbtns">
+      <button class="btn btn-ghost" id="clearBtn">Clear</button>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-ghost" id="cancelBtn">Cancel</button>
+        <button class="btn btn-sign" id="saveBtn">Save signature</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== org identity + embedded logo (iHSCPro) ===== */
+var LOGO = "data:image/png;base64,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";
+var ORG = {
+  name1:'CAREGIVER NIGERIA SOCIETY',
+  name2:'a Flagship Initiative of FHSCPI, powered by the Dr. Lawson Usiemwanta Foundation',
+  web:'www.caregiverng.com', mail:'hello@caregiverng.com', tel:'+234 703 686 9707', fhscpi:'www.fhscpi.caregiverng.com'
+};
+document.getElementById('brandLogo').src=LOGO;
+
+/* ===== config injected by the engine ===== */
+var ACK = window.ACK || { name:"", sid:"", row:"", memberNo:"", postUrl:"" };
+(function(){ var q=new URLSearchParams(location.search);
+  if(q.get('name')) ACK.name=q.get('name'); if(q.get('sid')) ACK.sid=q.get('sid');
+  if(q.get('row')) ACK.row=q.get('row'); if(q.get('memberNo')) ACK.memberNo=q.get('memberNo');
+  if(q.get('post')) ACK.postUrl=q.get('post');
+})();
+document.getElementById('fullName').textContent = ACK.name || '—';   // number stays hidden on screen
+
+var agree=document.getElementById('agree'), signBtn=document.getElementById('signBtn'),
+    submitBtn=document.getElementById('submitBtn'), ov=document.getElementById('ov'),
+    pad=document.getElementById('pad'), sigThumb=document.getElementById('sigThumb'),
+    dateOut=document.getElementById('dateOut'), err=document.getElementById('err'),
+    okBox=document.getElementById('ok'), okLink=document.getElementById('okLink');
+var sigData='', signedWhen='';
+agree.addEventListener('change', function(){ signBtn.disabled=!agree.checked; refresh(); });
+function refresh(){ submitBtn.disabled = !(agree.checked && sigData); }
+
+/* ---- signature pad: black strokes, transparent background ---- */
+var ctx, drawing=false, last=null, dpr=Math.max(1, window.devicePixelRatio||1);
+function sizePad(){ var r=pad.getBoundingClientRect();
+  pad.width=Math.round(r.width*dpr); pad.height=Math.round(r.height*dpr);
+  ctx=pad.getContext('2d'); ctx.scale(dpr,dpr);
+  ctx.lineWidth=2.4; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle='#000000'; }
+function posOf(e){ var r=pad.getBoundingClientRect(), t=e.touches?e.touches[0]:e; return {x:t.clientX-r.left,y:t.clientY-r.top}; }
+function start(e){ e.preventDefault(); drawing=true; last=posOf(e); }
+function move(e){ if(!drawing)return; e.preventDefault(); var p=posOf(e);
+  ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke(); last=p; }
+function end(){ drawing=false; }
+['mousedown','touchstart'].forEach(function(ev){ pad.addEventListener(ev,start,{passive:false}); });
+['mousemove','touchmove'].forEach(function(ev){ pad.addEventListener(ev,move,{passive:false}); });
+['mouseup','mouseleave','touchend','touchcancel'].forEach(function(ev){ pad.addEventListener(ev,end); });
+signBtn.addEventListener('click', function(){ ov.classList.add('open'); setTimeout(sizePad,30); });
+document.getElementById('cancelBtn').addEventListener('click', function(){ ov.classList.remove('open'); });
+document.getElementById('clearBtn').addEventListener('click', function(){ ctx.clearRect(0,0,pad.width,pad.height); });
+document.getElementById('saveBtn').addEventListener('click', function(){
+  var blank=document.createElement('canvas'); blank.width=pad.width; blank.height=pad.height;
+  if(pad.toDataURL()===blank.toDataURL()){ alert('Please draw your signature first.'); return; }
+  sigData=pad.toDataURL('image/png'); var now=new Date(); signedWhen=now.toISOString();
+  dateOut.textContent=now.toLocaleString();
+  sigThumb.innerHTML=''; var img=new Image(); img.src=sigData; sigThumb.appendChild(img);
+  ov.classList.remove('open'); refresh();
+});
+
+/* ---- build the one-page PDF in the browser (logo header, contact footer,
+        enlarged logo WATERMARK, SOLID vertical member strip on the right) ---- */
+function buildPdf(){
+  var jsPDF=window.jspdf.jsPDF;
+  var doc=new jsPDF({unit:'mm',format:'a4'}); var PW=210, PH=297;
+  var whenStr=dateOut.textContent, name=ACK.name||'', memNo=ACK.memberNo||'(pending)';
+  // enlarged logo watermark (faint, centered)
+  try{ doc.saveGraphicsState(); doc.setGState(new doc.GState({opacity:0.07}));
+       var wm=150; doc.addImage(LOGO,'PNG',(PW-wm)/2,(PH-wm)/2,wm,wm); doc.restoreGraphicsState(); }catch(e){}
+  // header logo + org names
+  doc.addImage(LOGO,'PNG',(PW-22)/2,12,22,22);
+  doc.setFont('helvetica','bold'); doc.setTextColor(11,46,89); doc.setFontSize(13);
+  doc.text(ORG.name1, PW/2, 40, {align:'center'});
+  doc.setFont('helvetica','normal'); doc.setFontSize(8.3); doc.setTextColor(90,102,112);
+  doc.text(ORG.name2, PW/2, 45, {align:'center'});
+  doc.setDrawColor(11,46,89); doc.setLineWidth(0.5); doc.line(18,49,PW-18,49);
+  // title
+  doc.setFont('helvetica','bold'); doc.setTextColor(11,46,89); doc.setFontSize(15);
+  doc.text('Membership Acknowledgement & Consent', PW/2, 58, {align:'center'});
+  // details
+  doc.setFontSize(10.5); doc.setTextColor(26,26,26); var y=70;
+  function kv(k,v){ doc.setFont('helvetica','bold'); doc.setTextColor(90,102,112); doc.text(k, 20, y);
+    doc.setTextColor(26,26,26); doc.text(String(v||''), 62, y); y+=7; }
+  kv('Full name', name); kv('Membership number', memNo); kv('Signed on', whenStr);
+  // declaration body
+  y+=3; doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(26,26,26);
+  var body='By signing, I confirm that I have read and understood the Code of Conduct and Orientation Guidelines; '+
+    'I accept the Terms and Expectations of Membership, including my obligations to serve with integrity, to safeguard '+
+    'children and vulnerable adults, to protect confidentiality and data, to volunteer and take part on equal terms in '+
+    'local and international programmes, and to pay my annual dues and other applicable fees on time. I consent to the '+
+    'Society, FHSCPI and the Dr. Lawson Usiemwanta Foundation collecting, storing, processing and displaying the '+
+    'appropriate parts of my membership information on the Verification Portal (IHSCDMP) for verification, in line with '+
+    'the Nigeria Data Protection Act (NDPA) 2023, and to official communication by email, Telegram and WhatsApp.';
+  var lines=doc.splitTextToSize(body, PW-40); doc.text(lines, 20, y); y+=lines.length*5+6;
+  // signature
+  doc.setDrawColor(227,232,239); doc.setLineWidth(0.3); doc.roundedRect(20,y,PW-70,34,2,2,'S');
+  doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(90,102,112);
+  doc.text('Member signature', 24, y+6);
+  try{ doc.addImage(sigData,'PNG',26,y+8,70,22); }catch(e){}
+  doc.setFontSize(8.5); doc.setTextColor(26,26,26);
+  doc.text(name+'  |  '+memNo+'  |  '+whenStr, 24, y+32);
+  // SOLID vertical member strip (right side, full opacity)
+  doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(11,46,89);
+  doc.text('MEMBER: '+name+'    No: '+memNo+'    SIGNED: '+whenStr, PW-9, PH-14, {angle:90});
+  // footer contacts
+  doc.setDrawColor(227,232,239); doc.setLineWidth(0.3); doc.line(18,PH-20,PW-18,PH-20);
+  doc.setFont('helvetica','normal'); doc.setFontSize(7.8); doc.setTextColor(90,102,112);
+  doc.text(ORG.web+'   |   '+ORG.mail+'   |   '+ORG.tel+'   |   '+ORG.fhscpi, PW/2, PH-15, {align:'center'});
+  doc.setFontSize(7); doc.setTextColor(138,148,162);
+  doc.text('Property of FHSCPI  ·  '+ORG.name1+', '+ORG.name2, PW/2, PH-11, {align:'center'});
+  return doc.output('datauristring').split(',')[1];   // base64 only
+}
+
+submitBtn.addEventListener('click', function(){
+  err.textContent='';
+  if(!agree.checked){ err.textContent='Please tick the agreement box.'; return; }
+  if(!sigData){ err.textContent='Please add your signature.'; return; }
+  if(!ACK.postUrl){ err.textContent='Submission endpoint is not configured.'; return; }
+  if(!window.jspdf){ err.textContent='PDF library did not load. Check your connection and retry.'; return; }
+  submitBtn.disabled=true; submitBtn.textContent='Submitting…';
+  var pdfB64; try{ pdfB64=buildPdf(); }catch(e){ err.textContent='Could not build the PDF: '+e; submitBtn.disabled=false; submitBtn.textContent='Submit & create my membership'; return; }
+  var payload={ action:'ackConsent', sid:ACK.sid, row:ACK.row, name:ACK.name, memberNo:ACK.memberNo,
+                signedAt:signedWhen, signedAtLocal:dateOut.textContent, pdfBase64:pdfB64 };
+  fetch(ACK.postUrl, { method:'POST', body: JSON.stringify(payload) })
+    .then(function(r){ return r.json(); })
+    .then(function(res){
+      if(res && res.ok){ okBox.classList.add('show');
+        if(res.link){ okLink.innerHTML='Your signed copy: <a class="link" href="'+res.link+'" target="_blank" rel="noopener">open PDF</a>'; }
+        submitBtn.style.display='none';
+      } else { err.textContent=(res&&res.error)?res.error:'Something went wrong. Please try again.';
+        submitBtn.disabled=false; submitBtn.textContent='Submit & create my membership'; }
+    })
+    .catch(function(){ err.textContent='Network error. Please try again.';
+      submitBtn.disabled=false; submitBtn.textContent='Submit & create my membership'; });
+});
+window.addEventListener('resize', function(){ if(ov.classList.contains('open')) sizePad(); });
+</script>
+</body>
+</html>
