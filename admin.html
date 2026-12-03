@@ -1450,16 +1450,23 @@ function loadTravelPkgs(){
           : '<div style="font-size:12.5px;color:var(--tx3)">'+esc((p.data&&p.data.compliance&&p.data.compliance.steps)||'No note recorded.')+'</div>';
         var edBtns=eds.length? ('<div style="margin-top:8px;font-size:11px;color:var(--tx3)">Previous editions: '+eds.map(function(e){ return '<button class="ghost" style="padding:4px 9px;font-size:11px;border-radius:0;margin:2px" onclick="openPrevEdition(\''+esc(e.fileId)+'\')">📄 '+esc(String(e.created).slice(0,16))+'</button>'; }).join('')+'</div>') : '';
         var decl=(p.data&&p.data.compliance&&p.data.compliance.declaration)?'<span style="color:var(--grn);font-size:11px">✓ Declared</span>':'<span style="color:var(--rd);font-size:11px">No declaration</span>';
+        var isDel=!!(p.data&&p.data.deleted);
+        var permBtn='<button class="ghost" style="border-radius:0;color:#f08a8a;border-color:rgba(200,40,40,.5)" onclick="permDeletePkg(\''+esc(p.packageId)+'\',this)">&#10005; Delete permanently</button>';
         var act='';
-        if(p.status==='Pending STACS review'||p.status==='Unlocked for edit'){
-          act='<button class="ap" onclick="approveTravelPkg(\''+esc(p.packageId)+'\')">Approve &amp; lock</button> <button class="ghost" style="border-radius:0" onclick="declineTravelPkg(\''+esc(p.packageId)+'\')">Return…</button>';
-        } else if(p.status==='Approved'){
-          act='<button class="ap" style="background:#229ED9;border-color:#229ED9" onclick="postPkgTg(\''+esc(p.packageId)+'\',this)">&#128226; Post in TG</button> <button class="ghost" style="border-radius:0" onclick="copyPkgAnnouncement(\''+esc(p.packageId)+'\',this)">&#128203; Copy announcement</button>';
+        if(isDel){
+          act=permBtn;
+        } else {
+          if(p.status==='Pending STACS review'||p.status==='Unlocked for edit'){
+            act='<button class="ap" onclick="approveTravelPkg(\''+esc(p.packageId)+'\')">Approve &amp; lock</button> <button class="ghost" style="border-radius:0" onclick="declineTravelPkg(\''+esc(p.packageId)+'\')">Return…</button>';
+          } else if(p.status==='Approved'){
+            act='<button class="ap" style="background:#229ED9;border-color:#229ED9" onclick="postPkgTg(\''+esc(p.packageId)+'\',this)">&#128226; Post in TG</button> <button class="ghost" style="border-radius:0" onclick="copyPkgAnnouncement(\''+esc(p.packageId)+'\',this)">&#128203; Copy announcement</button>';
+          }
+          act+=' '+permBtn;
         }
         return '<div style="background:var(--card);border:1px solid var(--bdr);border-radius:12px;padding:14px;margin-bottom:10px">'
           +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
           +'<div><span onclick="openPkgDetail(\''+esc(p.packageId)+'\')" style="font-weight:800;font-size:14px;color:#9fd0ff;cursor:pointer;text-decoration:underline" title="View full details">'+esc(p.title||'Package')+'</span> <span style="font-size:11.5px;color:var(--tx3)">'+esc(p.destination||'')+(cat?(' · '+esc(cat)):'')+'</span></div>'
-          +'<span style="font-size:10px;font-weight:800;padding:2px 9px;border-radius:100px;background:rgba(255,255,255,.08)">'+esc(p.status)+'</span></div>'
+          +'<span>'+(isDel?'<span style="font-size:10px;font-weight:800;padding:2px 9px;border-radius:100px;background:rgba(200,40,40,.2);color:#f08a8a;margin-right:6px">&#10005; DELETED</span>':'')+'<span style="font-size:10px;font-weight:800;padding:2px 9px;border-radius:100px;background:rgba(255,255,255,.08)">'+esc(p.status)+'</span></span></div>'
           +(function(){var SY={NGN:'₦',USD:'$',EUR:'€',GBP:'£'};function f(m){m=m||{};var ks=Object.keys(m);if(!ks.length)return '—';return ks.map(function(c){return (SY[c]||'')+Number(m[c]).toLocaleString()+' '+c;}).join(' + ');}var pr=(p.data&&p.data.pricing)||{};var deps=[['perSpouse','Spouse'],['perDependentChild','Dep. child'],['perDependentAdult','Dep. adult']];var depStr=deps.map(function(d){var o=pr[d[0]];return (o&&o.candidate>0)?(d[1]+' '+(SY[o.currency]||'')+Number(o.candidate).toLocaleString()+' '+o.currency):'';}).filter(Boolean).join(' · ');return '<div style="font-size:12px;color:var(--tx3);margin-top:4px">'+esc(p.agencyName||'')+' · '+esc(p.packageId)+' · Candidate total '+f(pr.candidateTotalsByCurrency)+(depStr?(' · '+depStr):'')+'</div>';})()
           +'<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;color:var(--gold2)">Processing &amp; Execution Note '+decl+'</summary><div style="margin-top:8px;background:var(--card2);border-radius:8px;padding:10px">'+qaHtml+'</div></details>'
           +edBtns
@@ -1468,6 +1475,13 @@ function loadTravelPkgs(){
           +'</div>';
       }).join('');
     }).catch(function(){ el.innerHTML='<div class="empty">Could not reach the server.</div>'; });
+}
+function permDeletePkg(packageId, btn){
+  if(!confirm('Permanently delete this package?\n\nThis removes the package, its data and its uploaded files completely from the backend. This cannot be undone.')) return;
+  if(btn){ btn.disabled=true; btn.textContent='Deleting…'; }
+  fetch(TRAVEL_URL,{method:'POST',body:JSON.stringify({action:'package-permanent-delete',token:TOK.ta,packageId:packageId})})
+    .then(function(r){return r.json();}).then(function(d){ if(d&&d.ok){ loadTravelPkgs(); } else { if(btn){btn.disabled=false;btn.innerHTML='&#10005; Delete permanently';} alert((d&&d.error)||'Could not delete.'); } })
+    .catch(function(){ if(btn){btn.disabled=false;btn.innerHTML='&#10005; Delete permanently';} alert('Network error.'); });
 }
 function approveTravelPkg(packageId){
   fetch(TRAVEL_URL,{method:'POST',body:JSON.stringify({action:'package-approve',token:TOK.ta,packageId:packageId})})
