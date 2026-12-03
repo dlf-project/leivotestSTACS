@@ -227,8 +227,8 @@ textarea{min-height:74px;resize:vertical;line-height:1.5}
 
     <div class="sec">Package source document</div>
     <div class="field">
-      <input type="file" id="srcDocFile" accept="application/pdf,image/jpeg,image/jpg,image/png" onchange="onSrcDoc()">
-      <div class="note">Upload the source document that backs this package (PDF or image, up to 3 MB). It should contain all the information and any reference links that support the package. This is seen by the STACS compliance team, not by candidates.</div>
+      <input type="file" id="srcDocFile" accept="application/pdf" onchange="onSrcDoc()">
+      <div class="note">Upload the source document that backs this package (PDF only, up to 1 MB). It is automatically compressed before saving. It should contain all the information and any reference links that support the package. This is seen by the STACS compliance team, not by candidates.</div>
       <div id="srcDocPreview" style="margin-top:6px"></div>
     </div>
 
@@ -372,6 +372,8 @@ textarea{min-height:74px;resize:vertical;line-height:1.5}
   <div class="msg" id="profileMsg"></div>
  </div>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 const TRAVEL_URL="https://script.google.com/macros/s/AKfycbzv4v5pktq9j3fIzwaB5zCpySYJO9DjfMzV78lftWjZoFoKMVIpN1_zRb3OVzdOv5FQjg/exec";
 var S=null; try{S=JSON.parse(localStorage.getItem('stacs_session'));}catch(e){}
@@ -687,15 +689,50 @@ function onPoster(){
  img.onerror=function(){pv.innerHTML='<div class="msg err" style="display:block">Could not read that image.</div>';};
  img.src=url;
 }
-function onSrcDoc(){
+function _fileToDataUri(f){ return new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){res(r.result);}; r.onerror=function(){rej(r.error);}; r.readAsDataURL(f); }); }
+// Real PDF compression: render each page to a canvas and rebuild a JPEG-based PDF.
+// This genuinely shrinks scanned/image PDFs (the common case). For a born-digital
+// text PDF that is already small, rasterising may not help, so we keep whichever is smaller.
+async function _compressPdf(file){
+  var pdfjsLib=window['pdfjsLib']; var jsPDFns=(window.jspdf&&window.jspdf.jsPDF)?window.jspdf.jsPDF:null;
+  if(!pdfjsLib||!jsPDFns) throw new Error('libs');
+  try{ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }catch(e){}
+  var buf=await file.arrayBuffer();
+  var pdf=await pdfjsLib.getDocument({data:buf}).promise;
+  var out=null;
+  for(var i=1;i<=pdf.numPages;i++){
+    var page=await pdf.getPage(i);
+    var base=page.getViewport({scale:1});
+    var scale=Math.min(1.6, 1000/base.width); if(!isFinite(scale)||scale<=0) scale=1;
+    var vp=page.getViewport({scale:scale});
+    var cv=document.createElement('canvas'); cv.width=Math.ceil(vp.width); cv.height=Math.ceil(vp.height);
+    var ctx=cv.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+    await page.render({canvasContext:ctx, viewport:vp}).promise;
+    var img=cv.toDataURL('image/jpeg',0.55);
+    var wmm=210, hmm=Math.max(10, wmm*(cv.height/cv.width)); var orient=(cv.width>=cv.height?'l':'p');
+    if(!out){ out=new jsPDFns({orientation:orient, unit:'mm', format:[wmm,hmm]}); }
+    else { out.addPage([wmm,hmm], orient); }
+    out.addImage(img,'JPEG',0,0,wmm,hmm);
+  }
+  return out ? out.output('datauristring') : null;
+}
+async function onSrcDoc(){
  var f=document.getElementById('srcDocFile').files[0],pv=document.getElementById('srcDocPreview');window._srcDocData=null;window._srcDocName='';
  if(!f){pv.innerHTML='';return;}
- if(!/(application\/pdf|image\/(jpeg|jpg|png))/.test(f.type)){pv.innerHTML='<div class="msg err" style="display:block">Please choose a PDF or image file.</div>';document.getElementById('srcDocFile').value='';return;}
- if(f.size>3*1024*1024){pv.innerHTML='<div class="msg err" style="display:block">That file is larger than 3 MB. Please choose a smaller one.</div>';document.getElementById('srcDocFile').value='';return;}
- var r=new FileReader();
- r.onload=function(){window._srcDocData=r.result;window._srcDocName=f.name;pv.innerHTML='<div class="note">Attached: '+esc(f.name)+' ('+Math.round(f.size/1024)+' KB). It will be saved with the package.</div>';};
- r.onerror=function(){pv.innerHTML='<div class="msg err" style="display:block">Could not read that file.</div>';};
- r.readAsDataURL(f);
+ if(f.type!=='application/pdf'){pv.innerHTML='<div class="msg err" style="display:block">Please choose a PDF file (PDF only).</div>';document.getElementById('srcDocFile').value='';return;}
+ if(f.size>1024*1024){pv.innerHTML='<div class="msg err" style="display:block">That PDF is larger than 1 MB. Please choose a smaller one.</div>';document.getElementById('srcDocFile').value='';return;}
+ pv.innerHTML='<div class="note">Compressing…</div>';
+ var origData=null;
+ try{ origData=await _fileToDataUri(f); }catch(e){ pv.innerHTML='<div class="msg err" style="display:block">Could not read that file.</div>'; return; }
+ var data=origData;
+ try{
+   var comp=await _compressPdf(f);
+   if(comp && comp.length < origData.length){ data=comp; }
+ }catch(e){ /* keep original if compression unavailable */ }
+ window._srcDocData=data; window._srcDocName=f.name;
+ var kb=Math.round(data.length*0.75/1024);
+ var note=(data===origData) ? 'stored as is (already compact)' : 'compressed to about '+kb+' KB';
+ pv.innerHTML='<div class="note">Attached: '+esc(f.name)+' — '+note+'. It will be saved with the package.</div>';
 }
 function renderCmpQA(){
  var box=document.getElementById('cmpQA'); if(!box) return;
