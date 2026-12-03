@@ -294,10 +294,8 @@ body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:v
    <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
      <h3 style="margin:0">Browse packages &amp; services</h3>
    </div>
-   <div style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Verified travel and mobility packages published by STACS agencies. Tap “Ask me” on any package to speak with the provider here on STACS, safely, before you commit to anything.</div>
-   <input id="pkgSearch" oninput="renderPkgs()" placeholder="Search destination, title or type…" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--tx);font-size:13.5px;margin-bottom:10px">
-   <div id="pkgCats" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px"></div>
-   <div id="pkgList" style="display:grid;gap:10px">Loading…</div>
+   <div style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Verified travel and mobility packages published by STACS agencies. Filter by destination and category, then tap “Ask me” on any package to speak with the provider here on STACS, safely, before you commit to anything.</div>
+   <button class="btn" style="width:100%;box-sizing:border-box;padding:12px;font-size:14px;font-weight:700" onclick="openBrowse()">🔎 Browse opportunities</button>
  </div>
 
  <div class="card" id="messagesCard">
@@ -1520,28 +1518,52 @@ function loadPackages(){
     }); }
     var j=res[1]; if(j&&j.ok&&j.jobs){ j.jobs.forEach(function(p){
       out.push({ kind:'job', id:p.jobId, providerRole:'employer', providerId:p.emId, provider:(p.emId?('STACS Provider '+p.emId):'STACS Provider'),
+        destination:p.country||'', category:'Employer Sponsored',
         title:p.title||'Role', sub:(p.country||'')+(p.sector?(' · '+p.sector):'')+(p.type?(' · '+p.type):''), summary:p.description||'',
         price:(p.positions?(p.positions+' position(s)'):''), poster:'' });
     }); }
-    PKG_DATA=out; PKG_LOADED=true; renderPkgs();
+    PKG_DATA=out; PKG_LOADED=true; renderPkgs(); try{ buildFilters(); }catch(e){}
   });
 }
 var PKG_CATS=['Employer Sponsored','Recruiter/Agency-Sponsored','Self-Sponsored','Government-Sponsored','Scholarship/Training-Sponsored','Family-Sponsored','Investor/Business-Sponsored','Third-Party Sponsored','Contract/Project-Sponsored'];
-var PKG_CAT='';
-function pkgCatSelect(v){ PKG_CAT=v||''; renderPkgs(); }
-function buildCatChips(){
-  var box=document.getElementById('pkgCats'); if(!box) return;
-  if(!document.getElementById('pkgCatSel')){
-    box.innerHTML='<select id="pkgCatSel" onchange="pkgCatSelect(this.value)" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--tx);font-size:13.5px">'
-      +'<option value="">All categories</option>'+PKG_CATS.map(function(c){ return '<option value="'+c.replace(/"/g,'&quot;')+'">'+c+'</option>'; }).join('')+'</select>';
-  }
-  var sel=document.getElementById('pkgCatSel'); if(sel && sel.value!==PKG_CAT) sel.value=PKG_CAT;
+var SEL_COUNTRIES=[];   // empty = all countries
+var SEL_CATS=[];        // empty = all categories
+var PKG_VIEW='list';    // 'list' or 'grid'
+try{ PKG_VIEW=localStorage.getItem('pkgView')||'list'; }catch(e){}
+function openBrowse(){ var m=document.getElementById('pkgBrowseModal'); if(m) m.style.display='flex'; if(PKG_LOADED){ renderPkgs(); buildFilters(); } else { loadPackages(); } syncViewButtons(); }
+function closeBrowse(){ var m=document.getElementById('pkgBrowseModal'); if(m) m.style.display='none'; }
+function setPkgView(v){ PKG_VIEW=v; try{ localStorage.setItem('pkgView',v); }catch(e){} syncViewButtons(); renderPkgs(); }
+function syncViewButtons(){
+  ['list','grid'].forEach(function(v){ var b=document.getElementById('pkgView-'+v); if(!b) return;
+    var on=(PKG_VIEW===v); b.style.background=on?'rgba(224,176,0,.18)':'transparent'; b.style.color=on?'#e8c74a':'var(--tx2)'; b.style.borderColor=on?'rgba(224,176,0,.5)':'rgba(255,255,255,.14)'; });
+}
+function buildFilters(){
+  var dSet={}, cSet={};
+  PKG_DATA.forEach(function(p){ if(p.destination) dSet[p.destination]=1; if(p.category) cSet[p.category]=1; });
+  var dlist=Object.keys(dSet).sort();
+  var clist=PKG_CATS.filter(function(c){ return cSet[c]; });
+  function cb(kind,val){ var checked=(kind==='dest'?SEL_COUNTRIES:SEL_CATS).indexOf(val)>=0;
+    return '<label style="display:flex;align-items:center;gap:8px;padding:6px 2px;font-size:13px;cursor:pointer"><input type="checkbox" '+(checked?'checked':'')+' onchange="toggleFilter(\''+kind+'\',this.value,this.checked)" value="'+val.replace(/"/g,'&quot;')+'">'+esc(val)+'</label>'; }
+  var dEl=document.getElementById('destOpts'); if(dEl) dEl.innerHTML = dlist.length ? dlist.map(function(c){return cb('dest',c);}).join('') : '<div style="color:var(--tx3);font-size:12.5px;padding:4px 0">No active destinations yet.</div>';
+  var cEl=document.getElementById('catOpts'); if(cEl) cEl.innerHTML = clist.length ? clist.map(function(c){return cb('cat',c);}).join('') : '<div style="color:var(--tx3);font-size:12.5px;padding:4px 0">No categories yet.</div>';
+  updateFilterLabels();
+}
+function toggleFilter(kind,val,on){ var arr=(kind==='dest'?SEL_COUNTRIES:SEL_CATS); var i=arr.indexOf(val); if(on&&i<0)arr.push(val); if(!on&&i>=0)arr.splice(i,1); updateFilterLabels(); renderPkgs(); }
+function clearFilter(kind){ if(kind==='dest')SEL_COUNTRIES=[]; else SEL_CATS=[]; buildFilters(); renderPkgs(); }
+function updateFilterLabels(){
+  var ds=document.getElementById('destSummary'); if(ds) ds.textContent='Active destinations: '+(SEL_COUNTRIES.length?(SEL_COUNTRIES.length<=2?SEL_COUNTRIES.join(', '):SEL_COUNTRIES.length+' selected'):'All countries');
+  var cs=document.getElementById('catSummary'); if(cs) cs.textContent='Category: '+(SEL_CATS.length?(SEL_CATS.length<=2?SEL_CATS.join(', '):SEL_CATS.length+' selected'):'All categories');
 }
 function renderPkgs(){
   var el=document.getElementById('pkgList'); if(!el) return;
-  try{ buildCatChips(); }catch(e){}
+  el.style.gridTemplateColumns = (PKG_VIEW==='grid') ? 'repeat(auto-fill,minmax(240px,1fr))' : '1fr';
   var q=((document.getElementById('pkgSearch')||{}).value||'').toLowerCase();
-  var list=PKG_DATA.filter(function(p){ return (!q || (p.title+' '+p.sub+' '+p.provider).toLowerCase().indexOf(q)>=0) && (!PKG_CAT || String(p.category||'')===PKG_CAT); });
+  var list=PKG_DATA.filter(function(p){
+    var okCountry = !SEL_COUNTRIES.length || SEL_COUNTRIES.indexOf(String(p.destination||''))>=0;
+    var okCat     = !SEL_CATS.length || SEL_CATS.indexOf(String(p.category||''))>=0;
+    var okSearch  = !q || (p.title+' '+p.sub+' '+p.provider+' '+(p.destination||'')+' '+(p.category||'')).toLowerCase().indexOf(q)>=0;
+    return okCountry && okCat && okSearch;   // search is scoped within the selected filters
+  });
   if(!list.length){ el.innerHTML='<div style="color:var(--tx3);padding:6px 0">'+(PKG_DATA.length?'No results match your search.':'Nothing published yet. Check back soon.')+'</div>'; return; }
   el.innerHTML=list.map(function(p){
     var tag=(p.kind==='job')
@@ -4299,6 +4321,36 @@ function resumeToggleReplace(reqId, checked){
       <button onclick="closePkgView()" aria-label="Close" style="background:none;border:none;color:#fff;font-size:24px;line-height:1;cursor:pointer">&times;</button>
     </div>
     <div id="pkgViewBody" style="padding:18px 20px 24px">Loading…</div>
+  </div>
+</div>
+<!-- Browse opportunities pop-forward page -->
+<div id="pkgBrowseModal" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(5,20,12,.72);align-items:flex-start;justify-content:center;padding:14px 10px;overflow:auto">
+  <div style="background:#0c1812;max-width:760px;width:100%;border:1px solid rgba(255,255,255,.1);border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.55);display:flex;flex-direction:column;max-height:94vh">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;background:linear-gradient(135deg,#0B3B21,#12502A);border-radius:14px 14px 0 0;position:sticky;top:0;z-index:2">
+      <b style="color:#fff;font-size:15px">Browse opportunities</b>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="display:flex;border:1px solid rgba(255,255,255,.18);border-radius:8px;overflow:hidden">
+          <button id="pkgView-list" onclick="setPkgView('list')" title="List view" style="padding:6px 11px;background:transparent;border:none;border-right:1px solid rgba(255,255,255,.18);color:var(--tx2);font-size:12.5px;cursor:pointer">☰ List</button>
+          <button id="pkgView-grid" onclick="setPkgView('grid')" title="Grid view" style="padding:6px 11px;background:transparent;border:none;color:var(--tx2);font-size:12.5px;cursor:pointer">▦ Grid</button>
+        </div>
+        <button onclick="closeBrowse()" aria-label="Close" style="background:none;border:none;color:#fff;font-size:24px;line-height:1;cursor:pointer">&times;</button>
+      </div>
+    </div>
+    <div style="padding:14px 16px;overflow:auto">
+      <input id="pkgSearch" oninput="renderPkgs()" placeholder="Search destination, title or type…" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--tx);font-size:13.5px;margin-bottom:10px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px">
+        <details style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 11px">
+          <summary id="destSummary" style="cursor:pointer;font-size:12.5px;color:var(--tx);list-style:none">Active destinations: All countries</summary>
+          <div style="margin-top:6px"><button onclick="clearFilter('dest')" style="font-size:11px;background:none;border:none;color:#9bb8d8;cursor:pointer;padding:0 0 4px">Clear</button><div id="destOpts" style="max-height:180px;overflow:auto">Loading…</div></div>
+        </details>
+        <details style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 11px">
+          <summary id="catSummary" style="cursor:pointer;font-size:12.5px;color:var(--tx);list-style:none">Category: All categories</summary>
+          <div style="margin-top:6px"><button onclick="clearFilter('cat')" style="font-size:11px;background:none;border:none;color:#9bb8d8;cursor:pointer;padding:0 0 4px">Clear</button><div id="catOpts" style="max-height:180px;overflow:auto">Loading…</div></div>
+        </details>
+      </div>
+      <div style="font-size:11px;color:var(--tx3);margin-bottom:10px">Pick one or more destinations and categories. Search looks only within what you have selected.</div>
+      <div id="pkgList" style="display:grid;gap:10px">Loading…</div>
+    </div>
   </div>
 </div>
 <!-- Fees pop-forward (stacks above the detail popup) -->
