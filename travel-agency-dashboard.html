@@ -158,6 +158,9 @@ textarea{min-height:74px;resize:vertical;line-height:1.5}
       <div class="chips" id="chips_reqdoc"></div>
       <select id="sel_reqdoc" onchange="addChip('reqdoc',this.value);this.value='';"><option value="">Add a required document…</option></select>
       <div class="note">Select every document the candidate must prepare for this process. Candidates see this list clearly on the package.</div></div>
+     <div class="field"><label>Qualify conditions (shown prominently to candidates)</label>
+      <input id="pk_qualify" maxlength="120" oninput="countChars('pk_qualify','pk_qualify_count',120)" placeholder="e.g. 18–40 years, valid passport, no visa ban">
+      <div class="note"><span id="pk_qualify_count">0</span>/120 characters. A short line stating who qualifies. It is highlighted on the package for candidates to see clearly. It is not added to Telegram announcements.</div></div>
     </div>
 
     <div id="simpleBlock" style="display:none">
@@ -214,6 +217,19 @@ textarea{min-height:74px;resize:vertical;line-height:1.5}
      <div class="field"><label>Initial deposit</label><div style="display:grid;grid-template-columns:1fr 92px;gap:8px"><input id="pay_deposit" type="number" placeholder="Starts documentation"><select id="pay_depositCur"><option>NGN</option><option>USD</option><option>EUR</option><option>GBP</option></select></div></div>
      <div class="field"><label>Working documentation deposit</label><div style="display:grid;grid-template-columns:1fr 92px;gap:8px"><input id="pay_working" type="number" placeholder="Held by LEIVOTEST"><select id="pay_workingCur"><option>NGN</option><option>USD</option><option>EUR</option><option>GBP</option></select></div></div>
      <div class="field"><label>Balance</label><input id="pay_balance" value="Payable after visa approval"></div>
+    </div>
+
+    <div class="sec">Service / Package note</div>
+    <div class="field">
+      <textarea id="pk_serviceNote" maxlength="5000" oninput="countChars('pk_serviceNote','pk_serviceNote_count',5000)" style="min-height:120px;resize:vertical" placeholder="Describe the service or package in full. What it covers, what is expected, timelines, conditions, and anything a candidate should understand."></textarea>
+      <div class="note" style="border-color:rgba(200,146,10,.5)"><b>Important:</b> do not put any financial figures or amounts in this note. All money for this package must be entered in the fee and payment fields above, in their proper currencies. <span id="pk_serviceNote_count">0</span>/5000 characters.</div>
+    </div>
+
+    <div class="sec">Package source document</div>
+    <div class="field">
+      <input type="file" id="srcDocFile" accept="application/pdf,image/jpeg,image/jpg,image/png" onchange="onSrcDoc()">
+      <div class="note">Upload the source document that backs this package (PDF or image, up to 3 MB). It should contain all the information and any reference links that support the package. This is seen by the STACS compliance team, not by candidates.</div>
+      <div id="srcDocPreview" style="margin-top:6px"></div>
     </div>
 
     <div class="sec">4. Refund framework</div>
@@ -363,7 +379,7 @@ if(!S||S.role!=='travel'||!S.token){ location.href='sign-in.html'; }
 
 var COUNTRIES=["Afghanistan","Albania","Algeria","Andorra","Angola","Antigua and Barbuda","Argentina","Armenia","Australia","Austria","Azerbaijan","Bahamas","Bahrain","Bangladesh","Barbados","Belarus","Belgium","Belize","Benin","Bhutan","Bolivia","Bosnia and Herzegovina","Botswana","Brazil","Brunei","Bulgaria","Burkina Faso","Burundi","Cambodia","Cameroon","Canada","Cape Verde","Central African Republic","Chad","Chile","China","Colombia","Comoros","Congo (Brazzaville)","Congo (DRC)","Costa Rica","Côte d'Ivoire","Croatia","Cuba","Cyprus","Czechia","Denmark","Djibouti","Dominica","Dominican Republic","Ecuador","Egypt","El Salvador","Equatorial Guinea","Eritrea","Estonia","Eswatini","Ethiopia","Fiji","Finland","France","Gabon","Gambia","Georgia","Germany","Ghana","Greece","Grenada","Guatemala","Guinea","Guinea-Bissau","Guyana","Haiti","Honduras","Hungary","Iceland","India","Indonesia","Iran","Iraq","Ireland","Israel","Italy","Jamaica","Japan","Jordan","Kazakhstan","Kenya","Kiribati","Kosovo","Kuwait","Kyrgyzstan","Laos","Latvia","Lebanon","Lesotho","Liberia","Libya","Liechtenstein","Lithuania","Luxembourg","Madagascar","Malawi","Malaysia","Maldives","Mali","Malta","Marshall Islands","Mauritania","Mauritius","Mexico","Micronesia","Moldova","Monaco","Mongolia","Montenegro","Morocco","Mozambique","Myanmar","Namibia","Nauru","Nepal","Netherlands","New Zealand","Nicaragua","Niger","Nigeria","North Korea","North Macedonia","Norway","Oman","Pakistan","Palau","Palestine","Panama","Papua New Guinea","Paraguay","Peru","Philippines","Poland","Portugal","Qatar","Romania","Russia","Rwanda","Saint Kitts and Nevis","Saint Lucia","Saint Vincent and the Grenadines","Samoa","San Marino","Sao Tome and Principe","Saudi Arabia","Senegal","Serbia","Seychelles","Sierra Leone","Singapore","Slovakia","Slovenia","Solomon Islands","Somalia","South Africa","South Korea","South Sudan","Spain","Sri Lanka","Sudan","Suriname","Sweden","Switzerland","Syria","Taiwan","Tajikistan","Tanzania","Thailand","Timor-Leste","Togo","Tonga","Trinidad and Tobago","Tunisia","Turkey","Turkmenistan","Tuvalu","Uganda","Ukraine","United Arab Emirates","United Kingdom","United States","Uruguay","Uzbekistan","Vanuatu","Vatican City","Venezuela","Vietnam","Yemen","Zambia","Zimbabwe","Other"];
 var SERVICES=["Flight Booking","Airport Pickup","Accommodation","Temporary Housing","Document Translation","Courier","Airport Escort","Insurance","Language Coaching","Winter Clothing","Settlement Assistance","Visa Processing Support"];
-var EMPLOYMENT=["Healthcare & Nursing","Care & Support Work","Hospitality & Catering","Construction & Building Trades","Engineering","Oil, Gas & Energy","Agriculture & Farming","Driving & Logistics","Manufacturing & Production","Cleaning & Facilities","Retail & Sales","IT & Software","Finance & Accounting","Education & Teaching","Welding & Fabrication","Electrical","Plumbing","Automotive & Mechanics","Beauty & Wellness","Security","Warehouse & Packaging","Marine & Seafaring","Aviation","Domestic Work","Social Work","Pharmacy","Laboratory & Diagnostics","Sports & Coaching","Creative & Media","Other"];
+var EMPLOYMENT=["Freelance - no job attached","Healthcare & Nursing","Care & Support Work","Hospitality & Catering","Construction & Building Trades","Engineering","Oil, Gas & Energy","Agriculture & Farming","Driving & Logistics","Manufacturing & Production","Cleaning & Facilities","Retail & Sales","IT & Software","Finance & Accounting","Education & Teaching","Welding & Fabrication","Electrical","Plumbing","Automotive & Mechanics","Beauty & Wellness","Security","Warehouse & Packaging","Marine & Seafaring","Aviation","Domestic Work","Social Work","Pharmacy","Laboratory & Diagnostics","Sports & Coaching","Creative & Media","Other"];
 var PROCESSING=["4 to 6 weeks","6 to 8 weeks","8 to 12 weeks","3 to 4 months","4 to 6 months","6 to 9 months","9 to 12 months","Over 12 months"];
 var MEDICAL=["None required","Basic medical","Full medical examination","Chest X-ray / TB screening","Yellow fever vaccination","COVID-19 vaccination","Hepatitis screening","HIV test","Drug / substance screening","Occupational health assessment","Mental health assessment","Pregnancy test"];
 var FEEKEYS=[["government","Government Fees"],["embassy","Embassy Fees"],["medical","Medical"],["translation","Translation"],["agencyAdmin","Travel Agency Administrative Fee"],["orientation","Orientation Programme"],["documentation","Documentation Processing"],["visa","Visa Package"],["other","Other Optional Services"]];
@@ -671,6 +687,16 @@ function onPoster(){
  img.onerror=function(){pv.innerHTML='<div class="msg err" style="display:block">Could not read that image.</div>';};
  img.src=url;
 }
+function onSrcDoc(){
+ var f=document.getElementById('srcDocFile').files[0],pv=document.getElementById('srcDocPreview');window._srcDocData=null;window._srcDocName='';
+ if(!f){pv.innerHTML='';return;}
+ if(!/(application\/pdf|image\/(jpeg|jpg|png))/.test(f.type)){pv.innerHTML='<div class="msg err" style="display:block">Please choose a PDF or image file.</div>';document.getElementById('srcDocFile').value='';return;}
+ if(f.size>3*1024*1024){pv.innerHTML='<div class="msg err" style="display:block">That file is larger than 3 MB. Please choose a smaller one.</div>';document.getElementById('srcDocFile').value='';return;}
+ var r=new FileReader();
+ r.onload=function(){window._srcDocData=r.result;window._srcDocName=f.name;pv.innerHTML='<div class="note">Attached: '+esc(f.name)+' ('+Math.round(f.size/1024)+' KB). It will be saved with the package.</div>';};
+ r.onerror=function(){pv.innerHTML='<div class="msg err" style="display:block">Could not read that file.</div>';};
+ r.readAsDataURL(f);
+}
 function renderCmpQA(){
  var box=document.getElementById('cmpQA'); if(!box) return;
  box.innerHTML=CMP_QUESTIONS.map(function(q,i){
@@ -694,6 +720,9 @@ function gatherPkg(){
   closingDate:(document.getElementById('pk_closingDate')||{}).value||'',
   allocatedSlots:(document.getElementById('pk_slots')||{}).value||'',
   requiredDocuments:PICK.reqdoc.slice(),
+  qualifyConditions:((document.getElementById('pk_qualify')||{}).value||'').trim(),
+  serviceNote:((document.getElementById('pk_serviceNote')||{}).value||'').trim(),
+  sourceDoc:(window._srcDocData||''), sourceDocName:(window._srcDocName||''),
   simple:{title:document.getElementById('sp_title').value.trim(),destinations:PICK.spdest.slice(),note:document.getElementById('sp_note').value.trim()},
   overview:{title:document.getElementById('ov_title').value.trim(),destination:document.getElementById('ov_destination').value,
     employmentTypes:PICK.emp.slice(),visaCategory:document.getElementById('ov_visaCategory').value.trim(),
@@ -729,7 +758,8 @@ function savePackage(){
     else{msg('buildMsg','err',(d&&d.error)||'Could not submit the package.');}
   }).catch(function(){msg('buildMsg','err','Network error. Please try again.');});
 }
-function resetBuilder(){EDIT_ID='';['ov_title','ov_visaCategory','ov_validUntil','ov_slots','ov_language','pay_deposit','pay_working','refund_notes','sp_title','sp_note','cmp_steps','src_name','src_address','src_contact','src_website'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});document.getElementById('ov_destination').value='';document.getElementById('ov_processingTime').value='';document.getElementById('pk_category').value='';document.getElementById('pk_mode').value='full';setPkgMode('full');applyCategory('');PICK.emp=[];PICK.med=[];PICK.spdest=[];renderChips('emp');renderChips('med');renderChips('spdest');countChars('sp_note','sp_count',500);CMP_QUESTIONS.forEach(function(q,i){var el=document.getElementById('cmp_a'+i);if(el)el.value='';});var _dc=document.getElementById('cmp_declaration');if(_dc)_dc.checked=false;window._posterData=null;var pf=document.getElementById('posterFile');if(pf)pf.value='';document.getElementById('posterPreview').innerHTML='';document.querySelectorAll('.fee,.dep').forEach(function(i){i.value='';});document.querySelectorAll('.feecur,.depcur').forEach(function(s){s.value='NGN';});['pay_depositCur','pay_workingCur'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='NGN';});document.getElementById('osBox').innerHTML='';addOS();feeSum();document.getElementById('buildTitle').textContent='Create a Managed Destination Mobility Package';document.getElementById('buildMsg').style.display='none';}
+function resetBuilder(){EDIT_ID='';['ov_title','ov_visaCategory','ov_validUntil','ov_slots','ov_language','pay_deposit','pay_working','refund_notes','sp_title','sp_note','pk_qualify','pk_serviceNote','cmp_steps','src_name','src_address','src_contact','src_website'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
+ window._srcDocData=null;window._srcDocName='';var _sdf=document.getElementById('srcDocFile');if(_sdf)_sdf.value='';var _sdp=document.getElementById('srcDocPreview');if(_sdp)_sdp.innerHTML='';countChars('pk_qualify','pk_qualify_count',120);countChars('pk_serviceNote','pk_serviceNote_count',5000);document.getElementById('ov_destination').value='';document.getElementById('ov_processingTime').value='';document.getElementById('pk_category').value='';document.getElementById('pk_mode').value='full';setPkgMode('full');applyCategory('');PICK.emp=[];PICK.med=[];PICK.spdest=[];renderChips('emp');renderChips('med');renderChips('spdest');countChars('sp_note','sp_count',500);CMP_QUESTIONS.forEach(function(q,i){var el=document.getElementById('cmp_a'+i);if(el)el.value='';});var _dc=document.getElementById('cmp_declaration');if(_dc)_dc.checked=false;window._posterData=null;var pf=document.getElementById('posterFile');if(pf)pf.value='';document.getElementById('posterPreview').innerHTML='';document.querySelectorAll('.fee,.dep').forEach(function(i){i.value='';});document.querySelectorAll('.feecur,.depcur').forEach(function(s){s.value='NGN';});['pay_depositCur','pay_workingCur'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='NGN';});document.getElementById('osBox').innerHTML='';addOS();feeSum();document.getElementById('buildTitle').textContent='Create a Managed Destination Mobility Package';document.getElementById('buildMsg').style.display='none';}
 
 function loadPackages(){
  var el=document.getElementById('pkgList');el.innerHTML='Loading…';
@@ -769,6 +799,10 @@ function editPkg(id){var p=(window._PKGS||[]).filter(function(x){return x.packag
  var _cd=document.getElementById('pk_closingDate');if(_cd)_cd.value=md.closingDate||'';
  var _sl=document.getElementById('pk_slots');if(_sl)_sl.value=md.allocatedSlots||'';
  PICK.reqdoc=Array.isArray(md.requiredDocuments)?md.requiredDocuments.slice():[];renderChips('reqdoc');
+ var _qf=document.getElementById('pk_qualify');if(_qf){_qf.value=md.qualifyConditions||'';countChars('pk_qualify','pk_qualify_count',120);}
+ var _snt=document.getElementById('pk_serviceNote');if(_snt){_snt.value=md.serviceNote||'';countChars('pk_serviceNote','pk_serviceNote_count',5000);}
+ window._srcDocData=null;window._srcDocName='';var _sdf=document.getElementById('srcDocFile');if(_sdf)_sdf.value='';
+ var _sdp=document.getElementById('srcDocPreview');if(_sdp)_sdp.innerHTML=md.sourceDocUrl?('<a href="'+md.sourceDocUrl+'" target="_blank" class="note" style="color:#9bb8d8">Current source document</a><div class="note">Upload a new one to replace it.</div>'):'';
  var sp=md.simple||{};document.getElementById('sp_title').value=sp.title||'';document.getElementById('sp_note').value=sp.note||'';countChars('sp_note','sp_count',500);
  PICK.spdest=Array.isArray(sp.destinations)?sp.destinations.slice():[];renderChips('spdest');
  var cmp=md.compliance||{},srcd=cmp.source||{};
