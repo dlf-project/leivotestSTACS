@@ -354,6 +354,14 @@ textarea{min-height:74px;resize:vertical;line-height:1.5}
    <div class="field"><label>Regulatory / accrediting body</label><input id="pf_regbody" placeholder="e.g. NANTA, IATA, government"></div>
    <div class="field"><label>Operations contact (phone)</label><input id="pf_opsphone" placeholder="Best number for processing"></div>
   </div>
+  <div class="sec">Business registration (required)</div>
+  <div class="note" style="margin:-4px 0 8px">Please provide your official business registration so STACS can confirm your agency is a real, registered organisation. These documents are confidential and are used only by the STACS compliance team for verification and audit. They are never shown to candidates or the public.</div>
+  <div class="grid">
+   <div class="field"><label>CAC (or equivalent) registration number *</label><input id="pf_cacNumber" placeholder="e.g. RC1234567"></div>
+   <div class="field"><label>Country of registration</label><input id="pf_regCountry" placeholder="e.g. Nigeria"></div>
+  </div>
+  <div class="uprow"><div style="flex:1"><label>Business Registration Certificate (CAC) &mdash; PDF *</label><input type="file" id="cacDocFile" accept="application/pdf" onchange="onComplianceDoc('cac')"><div class="note" id="st_cac">PDF only, up to 1 MB. Larger scans are compressed automatically.</div></div></div>
+  <div class="uprow"><div style="flex:1"><label>Memorandum of Association &mdash; PDF *</label><input type="file" id="memoDocFile" accept="application/pdf" onchange="onComplianceDoc('memo')"><div class="note" id="st_memo">PDF only, up to 1 MB. Larger scans are compressed automatically.</div></div></div>
   <div class="sec">Contact &amp; messaging</div>
   <div class="grid3">
    <div class="field"><label>WhatsApp number</label><input id="pf_whatsapp" placeholder="For STACS to reach you"></div>
@@ -387,6 +395,7 @@ var MEDICAL=["None required","Basic medical","Full medical examination","Chest X
 var FEEKEYS=[["government","Government Fees"],["embassy","Embassy Fees"],["medical","Medical"],["translation","Translation"],["agencyAdmin","Travel Agency Administrative Fee"],["orientation","Orientation Programme"],["documentation","Documentation Processing"],["visa","Visa Package"],["other","Other Optional Services"]];
 var EDIT_ID='';
 var ASSETS={logo:'',cover:'',passport:''};
+var DOCS={cac:'',memo:''};
 var CMP_QUESTIONS=[
  'What exactly does this package deliver for the candidate (the end outcome)?',
  'What are the real, normal steps from start to visa or placement?',
@@ -595,6 +604,11 @@ function loadProfile(){
    document.getElementById('pf_regbody').value=PROF.regbody||'';document.getElementById('pf_opsphone').value=PROF.opsphone||'';
    document.getElementById('pf_whatsapp').value=PROF.whatsapp||'';document.getElementById('pf_telnum').value=PROF.telnum||'';document.getElementById('pf_teluser').value=PROF.teluser||'';
    document.getElementById('pf_about').value=PROF.about||'';
+   document.getElementById('pf_cacNumber').value=PROF.cacNumber||'';
+   document.getElementById('pf_regCountry').value=PROF.regCountry||(BASE.country||'');
+   DOCS.cac=PROF.cacUrl||'';DOCS.memo=PROF.memoUrl||'';
+   if(PROF.cacUrl){document.getElementById('st_cac').innerHTML='Uploaded. <a href="'+PROF.cacUrl+'" target="_blank" rel="noopener">View</a> (confidential)';}
+   if(PROF.memoUrl){document.getElementById('st_memo').innerHTML='Uploaded. <a href="'+PROF.memoUrl+'" target="_blank" rel="noopener">View</a> (confidential)';}
    if(PROF.logoUrl)document.getElementById('prevLogo').src=PROF.logoUrl;
    if(PROF.coverUrl)document.getElementById('prevCover').src=PROF.coverUrl;
    if(PROF.passportUrl)document.getElementById('prevPassport').src=PROF.passportUrl;
@@ -652,6 +666,8 @@ function saveProfile(){
    regbody:document.getElementById('pf_regbody').value.trim(),opsphone:document.getElementById('pf_opsphone').value.trim(),
    whatsapp:document.getElementById('pf_whatsapp').value.trim(),telnum:document.getElementById('pf_telnum').value.trim(),teluser:document.getElementById('pf_teluser').value.trim(),
    destinations:PICK.dest.slice(),about:document.getElementById('pf_about').value.trim(),services:services,
+   cacNumber:document.getElementById('pf_cacNumber').value.trim(),regCountry:document.getElementById('pf_regCountry').value.trim(),
+   cacUrl:DOCS.cac||'',memoUrl:DOCS.memo||'',
    logoUrl:ASSETS.logo||'',coverUrl:ASSETS.cover||'',passportUrl:ASSETS.passport||''};
  fetch(TRAVEL_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'agency-profile-save',token:S.token,profile:prof})})
   .then(function(r){return r.json();}).then(function(d){if(d&&d.ok){msg('profileMsg','ok','Profile saved. Thank you.');loadProfile();setTimeout(closeEdit,700);}else{msg('profileMsg','err',(d&&d.error)||'Could not save.');}})
@@ -734,6 +750,29 @@ async function onSrcDoc(){
  var note=(data===origData) ? 'stored as is (already compact)' : 'compressed to about '+kb+' KB';
  pv.innerHTML='<div class="note">Attached: '+esc(f.name)+' — '+note+'. It will be saved with the package.</div>';
 }
+/* CAC / Memorandum compliance PDFs: PDF only, up to 1 MB, auto-compressed, then
+   saved privately for STACS compliance. Uploaded immediately so the URL is stored
+   in the profile on Save. */
+async function onComplianceDoc(kind){
+ var fileEl=document.getElementById(kind==='cac'?'cacDocFile':'memoDocFile');
+ var st=document.getElementById('st_'+kind);
+ var f=fileEl.files&&fileEl.files[0]; if(!f) return;
+ if(f.type!=='application/pdf'){ st.innerHTML='<span style="color:var(--err,#E86A6A)">Please choose a PDF file (PDF only).</span>'; fileEl.value=''; return; }
+ if(f.size>1024*1024){ st.innerHTML='<span style="color:var(--err,#E86A6A)">That PDF is larger than 1 MB. Please choose a smaller one.</span>'; fileEl.value=''; return; }
+ st.textContent='Compressing…';
+ var origData=null;
+ try{ origData=await _fileToDataUri(f); }catch(e){ st.textContent='Could not read that file.'; return; }
+ var data=origData;
+ try{ var comp=await _compressPdf(f); if(comp && comp.length<origData.length){ data=comp; } }catch(e){}
+ st.textContent='Uploading…';
+ fetch(TRAVEL_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+   body:JSON.stringify({action:'agency-doc-upload',token:S.token,kind:kind,base64:data,name:f.name})})
+  .then(function(r){return r.json();}).then(function(d){
+    if(d&&d.ok){ DOCS[kind]=d.url; var kb=Math.round(data.length*0.75/1024);
+      st.innerHTML='Uploaded ('+kb+' KB). <a href="'+d.url+'" target="_blank" rel="noopener">View</a> (confidential). Remember to Save profile.'; }
+    else { st.textContent=(d&&d.error)||'Upload failed.'; }
+  }).catch(function(){ st.textContent='Network error during upload.'; });
+}
 function renderCmpQA(){
  var box=document.getElementById('cmpQA'); if(!box) return;
  box.innerHTML=CMP_QUESTIONS.map(function(q,i){
@@ -746,6 +785,11 @@ function reopenPkg(id){
  if(!confirm('Reopen this approved package for editing? The current approved version is archived as a PDF for STACS, and your changes will go back through approval.')) return;
  fetch(TRAVEL_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'package-reopen',token:S.token,packageId:id})})
   .then(function(r){return r.json();}).then(function(d){ if(d&&d.ok){ loadPackages(); } else { alert((d&&d.error)||'Could not reopen.'); } }).catch(function(){ alert('Network error.'); });
+}
+function pkgDelete(id){
+ if(!confirm('Delete this package?\n\nCandidates will no longer see it. It will be marked Deleted on your side, while the STACS team can still see it until they remove it permanently. This cannot be undone from your side.')) return;
+ fetch(TRAVEL_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'package-soft-delete',token:S.token,packageId:id})})
+  .then(function(r){return r.json();}).then(function(d){ if(d&&d.ok){ loadPackages(); } else { alert((d&&d.error)||'Could not delete.'); } }).catch(function(){ alert('Network error.'); });
 }
 function gatherPkg(){
  var fees={};
@@ -807,7 +851,14 @@ function loadPackages(){
      var pr=(p.data&&p.data.pricing)||{};var aBy=pr.agencyTotalsByCurrency||{};var cBy=pr.candidateTotalsByCurrency||{};
      var depDefs=[['perSpouse','Spouse'],['perDependentChild','Dependent child'],['perDependentAdult','Dependent adult']];
      var depLine=depDefs.map(function(d){var o=pr[d[0]];return (o&&o.candidate>0)?('<div class="statrow"><span>'+d[1]+' (candidate price, each)</span><strong>'+money(o.candidate,o.currency)+'</strong></div>'):'';}).join('');
-     return '<div class="card" style="margin:0 0 12px;padding:14px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><strong style="font-size:14px">'+esc(p.title)+'</strong><div class="note">'+esc(p.destination)+' · '+esc(p.packageId)+'</div></div><span class="pill '+cls+'">'+esc(p.status)+'</span></div><div class="statrow" style="margin-top:8px"><span>Your fees</span><strong>'+fmtByCur(aBy)+'</strong></div>'+depLine+(p.adminNote?('<div class="msg warn" style="display:block;margin-top:8px">Reviewer note: '+esc(p.adminNote)+'</div>'):'')+'<div style="margin-top:10px">'+(p.status==='Approved'?('<button class="btn ghost sm" onclick="reopenPkg(\''+p.packageId+'\')">🔓 Request to edit</button> <span class="note" style="display:inline-block;margin-left:6px">Approved &amp; locked</span>'):('<button class="btn ghost sm" onclick="editPkg(\''+p.packageId+'\')">Edit</button>'))+'</div></div>';}).join('');
+     var isDel=!!(p.data&&p.data.deleted);
+     var header='<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><strong style="font-size:14px">'+esc(p.title)+'</strong><div class="note">'+esc(p.destination)+' · '+esc(p.packageId)+'</div></div><span class="pill '+cls+'">'+esc(p.status)+'</span></div>';
+     if(isDel){
+       return '<div class="card" style="margin:0 0 12px;padding:14px;opacity:.78;border-color:rgba(200,40,40,.45)"><div style="color:#f08a8a;font-weight:800;font-size:12px;letter-spacing:.6px;margin-bottom:6px">✕ DELETED</div>'+header+'<div class="note" style="margin-top:8px">You removed this package, so candidates no longer see it. The STACS team can still see it and may remove it permanently.</div></div>';
+     }
+     var actions=(p.status==='Approved'?('<button class="btn ghost sm" onclick="reopenPkg(\''+p.packageId+'\')">🔓 Request to edit</button> <span class="note" style="display:inline-block;margin-left:6px">Approved &amp; locked</span>'):('<button class="btn ghost sm" onclick="editPkg(\''+p.packageId+'\')">Edit</button>'))
+       +' <button class="btn ghost sm" style="color:#f08a8a;border-color:rgba(200,40,40,.4)" onclick="pkgDelete(\''+p.packageId+'\')">✕ Delete</button>';
+     return '<div class="card" style="margin:0 0 12px;padding:14px">'+header+'<div class="statrow" style="margin-top:8px"><span>Your fees</span><strong>'+fmtByCur(aBy)+'</strong></div>'+depLine+(p.adminNote?('<div class="msg warn" style="display:block;margin-top:8px">Reviewer note: '+esc(p.adminNote)+'</div>'):'')+'<div style="margin-top:10px">'+actions+'</div></div>';}).join('');
    window._PKGS=d.packages;
  }).catch(function(){el.innerHTML='Network error.';});
 }
